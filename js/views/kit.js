@@ -143,3 +143,42 @@ export class Die {
     }, 60);
   }
 }
+
+// ---------- Helpers for the café games ----------
+export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const told = (text, names) => text.replace(/\{(\d)\}/g, (_, i) => names[i]);
+export function add(parent, tag, cls, text) {
+  const e = el(tag, cls);
+  if (text !== undefined) e.textContent = text;
+  if (tag === 'button') e.type = 'button';
+  parent.append(e);
+  return e;
+}
+export function button(parent, text, cls, fn, off) {
+  const b = add(parent, 'button', `btn ${cls || ''}`, text);
+  b.onclick = fn;
+  b.disabled = !!off;
+  return b;
+}
+// A button drawn as a picture, with words for screen readers.
+export function picture(parent, html, label, fn, cls = '') {
+  const b = el('button', `pic ${cls}`, html);
+  b.type = 'button';
+  b.setAttribute('aria-label', label);
+  if (fn) b.onclick = fn;
+  else b.disabled = true;
+  parent.append(b);
+  return b;
+}
+export function history(parent, log, names, n = 4) {
+  const ul = add(parent, 'ul', 'log');
+  log.slice(-n).reverse().forEach((t) => add(ul, 'li', '', told(t, names)));
+}
+// Makes an SVG shape act like a button.
+export function press(node, label, fn) {
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', label);
+  node.addEventListener('click', fn);
+  node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } });
+}
