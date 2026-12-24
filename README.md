@@ -1,8 +1,25 @@
 # Tablemates
 
-Eight board games to play with friends through a link: Chess, Checkers, Ludo, Snakes and Ladders,
-Four in a Row, Reversi, Dots and Boxes, and Sea Battle. All but Sea Battle can also be played by
-passing one phone around.
+Sixteen board games to play with friends through a link.
+
+Board game café, original versions with their own names, art, maps and word lists:
+
+| Game | Players | What you do |
+| --- | --- | --- |
+| Hex Harbour | 2 to 4 | Settle an island, collect goods, trade and build |
+| Rail Lines | 2 to 4 | Collect cards, claim train routes, finish secret tickets |
+| Word Spies | 4 to 8 | Two teams guess words from one-word clues |
+| Gem Traders | 2 to 4 | Collect gems and buy cards that make later cards cheaper |
+| Tile Mosaic | 2 to 4 | Pick tiles and fill a patterned wall |
+| Walled Towns | 2 to 5 | Lay tiles to build towns, roads and abbeys |
+| Corner Blocks | 2 to 4 | Fit your pieces so they touch only at the corners |
+| Palace Letters | 2 to 4 | Bluff and guess with a hand of one card |
+
+Classics: Chess, Checkers, Ludo, Snakes and Ladders, Four in a Row, Reversi, Dots and Boxes, and Sea
+Battle.
+
+Games with secret hands (Hex Harbour, Rail Lines, Word Spies, Palace Letters and Sea Battle) need a
+phone each. The rest can also be played by passing one phone around.
 
 ## Install
 
@@ -25,7 +42,9 @@ Limits worth knowing:
   returns. To use your own MQTT-over-WebSocket server, change `RELAYS` in `web/js/net.js` and the
   `connect-src` line in `web/index.html`.
 - Anyone holding the link can join or watch, so treat it like an invitation.
-- Dice come from a seed all phones share. A technical friend could work out future rolls.
+- Dice and shuffles come from a seed all phones share. The screen hides other players' cards, but a
+  technical friend could work out hands and future rolls.
+- Everyone at a table needs a version that has the game. The web version is always the newest.
 - No notifications while the app is closed.
 
 ## Web links

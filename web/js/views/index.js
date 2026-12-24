@@ -6,9 +6,17 @@ import * as dots from './dots.js';
 import * as ludo from './ludo.js';
 import * as snakes from './snakes.js';
 import * as sea from './sea.js';
+import * as harbour from './harbour.js';
+import * as rail from './rail.js';
+import * as words from './words.js';
+import * as gems from './gems.js';
+import * as mosaic from './mosaic.js';
+import * as towns from './towns.js';
+import * as blocks from './blocks.js';
+import * as letters from './letters.js';
 import { play, start } from '../rules/index.js';
 
-export const VIEWS = { chess, checkers, four, reversi, dots, ludo, snakes, sea };
+export const VIEWS = { chess, checkers, four, reversi, dots, ludo, snakes, sea, harbour, rail, words, gems, mosaic, towns, blocks, letters };
 
 // The home screen shows real boards part-way through a game rather than icons.
 const DEMO = {
@@ -23,6 +31,10 @@ const DEMO = {
 };
 
 export function demo(root, id) {
+  if (VIEWS[id].demo) {
+    VIEWS[id].demo(root);
+    return;
+  }
   const d = DEMO[id];
   const e = start(id, d.n || 2, 'demo');
   if (Array.isArray(d.m)) d.m.forEach((m) => play(e, m));

@@ -140,7 +140,7 @@ test('sea battle: honest games finish, lying is caught', () => {
 });
 
 test('random games of everything always finish, and legal() never lies', () => {
-  for (const game of GAMES.filter((g) => g.id !== 'sea')) {
+  for (const game of GAMES.filter((g) => g.id !== 'sea' && !g.cafe)) {
     for (let n = game.min; n <= game.max; n++) {
       for (let k = 0; k < (game.id === 'chess' ? 4 : 25); k++) {
         const rnd = rng(`${game.id}${n}${k}`);

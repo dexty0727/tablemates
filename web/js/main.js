@@ -16,7 +16,10 @@ const SEATS = {
   ludo: (n) => (n === 2 ? ['Red', 'Yellow'] : ['Red', 'Green', 'Yellow', 'Blue']),
   dots: () => ['Red', 'Blue', 'Yellow', 'Green'],
   snakes: () => ['Red', 'Blue', 'Green', 'Purple'],
-  sea: () => ['Player 1', 'Player 2'],
+  gems: () => ['Red', 'Blue', 'Yellow', 'Green'],
+  mosaic: () => ['Red', 'Blue', 'Yellow', 'Green'],
+  towns: () => ['Red', 'Blue', 'Yellow', 'Black', 'Purple'],
+  blocks: () => ['Red', 'Blue', 'Yellow', 'Green'],
 };
 
 const store = {
@@ -31,6 +34,7 @@ const myName = () => store.get('name', '');
 const h = (tag, cls, text) => { const e = el(tag, cls); if (text !== undefined) e.textContent = text; return e; };
 const btn = (text, cls, fn) => { const b = h('button', `btn ${cls || ''}`, text); b.type = 'button'; b.onclick = fn; return b; };
 const players = (g) => (g.min === g.max ? `${g.min} players` : `${g.min} to ${g.max} players`);
+const both = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
 const go = (hash) => { location.hash = hash; };
 
 // ---------- Tables saved on this phone ----------
@@ -153,20 +157,23 @@ function home() {
     app.append(box);
   }
 
-  const shelf = el('section', 'shelf');
-  shelf.setAttribute('aria-label', 'Games');
-  GAMES.forEach((g) => {
-    const t = el('button', 'tile');
-    const lid = el('span', 'lid');
-    const art = el('div');
-    art.setAttribute('aria-hidden', 'true');
-    lid.append(art);
-    demo(art, g.id);
-    t.append(lid, h('b', '', g.name), h('small', '', players(g)));
-    t.onclick = () => pickGame(g);
-    shelf.append(t);
+  [['Board game café', GAMES.filter((g) => g.cafe)], ['Classics', GAMES.filter((g) => !g.cafe)]].forEach(([title, games]) => {
+    const part = el('section', 'part');
+    const shelf = el('div', 'shelf');
+    games.forEach((g) => {
+      const t = el('button', 'tile');
+      const lid = el('span', 'lid');
+      const art = el('div');
+      art.setAttribute('aria-hidden', 'true');
+      lid.append(art);
+      demo(art, g.id);
+      t.append(lid, h('b', '', g.name), h('small', '', players(g)));
+      t.onclick = () => pickGame(g);
+      shelf.append(t);
+    });
+    part.append(h('h2', '', title), shelf);
+    app.append(part);
   });
-  app.append(shelf);
 }
 
 function pickGame(g) {
@@ -181,7 +188,10 @@ function pickGame(g) {
       close();
       go(`#/r/${code}`);
     }));
-    if (g.hidden) return;
+    if (g.hidden) {
+      b.append(h('p', 'quiet', 'Everyone plays on their own phone, because hands are secret.'));
+      return;
+    }
     const local = (n) => {
       const code = newCode();
       const ps = Array.from({ length: n }, (_, i) => ({ id: `LOCAL0000${i}`, name: `P${i + 1}`, at: i + 1 }));
@@ -241,7 +251,7 @@ function openRoom(code, local) {
 
 const names = (r) => {
   const { snap } = r.table;
-  if (r.local) return SEATS[snap.game](snap.players.length);
+  if (r.local) return SEATS[snap.game](snap.players.length).slice(0, snap.players.length);
   return snap.players.map((p) => p.name);
 };
 
@@ -294,6 +304,12 @@ function draw() {
     }
     status(r);
     r.msg.textContent = '';
+    if (t.newer) {
+      const d = h('a', 'btn main wide', 'Get the latest app');
+      d.href = `${INVITE_BASE}tablemates.apk`;
+      r.msg.append(h('h2', '', 'This game needs a newer version'), h('p', '', 'Your friend picked a game that this version does not have yet. Update the app, then open the link again.'), d);
+      return;
+    }
     r.msg.append(h('h2', '', r.up && late ? 'No table here yet' : 'Finding the table…'), h('p', '', r.up && late ? 'Check the code with your friend, or ask them to open the app. This page will join as soon as the table appears.' : `Code ${showCode(r.code)}`));
     return;
   }
@@ -354,7 +370,7 @@ function drawLobby(r, g) {
     const li = h('li', p ? '' : 'empty');
     const dot = el('i');
     if (p) dot.style.background = colors[i];
-    li.append(dot, document.createTextNode(p ? p.name + (p.id === myId ? ' (you)' : '') : i < g.min ? 'Waiting for a friend' : 'Open seat'));
+    li.append(dot, document.createTextNode(p ? `${p.name}${p.id === myId ? ' (you)' : ''}${g.id === 'words' ? `, ${i % 2 ? 'blue' : 'red'}${i < 2 ? ' spymaster' : ' team'}` : ''}` : i < g.min ? 'Waiting for a friend' : 'Open seat'));
     r.people.append(li);
   }
   r.start.style.display = g.max > 2 ? '' : 'none';
@@ -398,7 +414,7 @@ function drawGame(r, g) {
     const dot = el('i');
     dot.style.background = colors[i];
     const tx = el('div');
-    tx.append(h('b', '', who[i] + (!r.local && p.id === myId ? ' (you)' : '')));
+    tx.append(h('b', '', !r.local && p.id === myId ? 'You' : who[i]));
     const here = t.online(p.id);
     if (eng.out[i]) tx.append(h('small', '', 'Left the game'));
     else if (!here) tx.append(h('small', '', 'Away'));
@@ -420,12 +436,14 @@ function drawGame(r, g) {
     r.viewKey = key;
     r.felt.textContent = '';
     r.felt.className = 'felt';
-    r.box.classList.toggle('tall', s.game === 'sea');
+    r.box.classList.toggle('tall', s.game === 'sea' || !!g.cafe);
+    r.box.classList.toggle('free', !!g.cafe);
     r.box.classList.toggle('diced', s.game === 'ludo' || s.game === 'snakes');
     r.drawn = -1;
     r.view = VIEWS[s.game].create(r.felt, {
       send: (mv) => { if (t.move(mv) && navigator.vibrate) navigator.vibrate(12); },
       poke: () => { autoplay(r); draw(); },
+      sheet,
       pick: (title, opts, fn) => sheet((b, close) => {
         const row = el('div', 'picks');
         opts.forEach((o) => { const x = el('button', '', o.html); x.setAttribute('aria-label', o.label); x.onclick = () => { close(); fn(o.value); }; row.append(x); });
@@ -436,7 +454,7 @@ function drawGame(r, g) {
   const sk = `s:${r.code}:${s.round}`;
   const secret = { get: () => store.get(sk), set: (v) => store.set(sk, v) };
   // Presence changes redraw the seats often; only touch the board when a move was made.
-  const mark = `${eng.count}/${eng.res ? 1 : 0}/${me}`;
+  const mark = `${t.ver}/${eng.res ? 1 : 0}/${me}`;
   if (r.drawn !== mark) {
     const mineNow = t.myTurn && r.drawn !== -1 && !r.local && !r.wasMine;
     r.drawn = mark;
@@ -446,12 +464,16 @@ function drawGame(r, g) {
   }
 
   // Status
+  const own = r.view.status && r.view.status({ g: eng.g, seat: me, names: who, myTurn: t.myTurn });
   let big;
   let small = '';
   if (eng.res) {
     const w = eng.res.winners;
-    big = !w.length ? 'It’s a draw' : !r.local && w.includes(me) ? (w.length > 1 ? 'You share the win' : 'You win!') : `${w.map((i) => who[i]).join(' and ')} ${w.length > 1 ? 'share the win' : 'wins'}`;
+    big = !w.length ? 'It’s a draw' : eng.res.team ? (w.includes(me) ? 'Your team wins!' : `${eng.res.team} wins`) : !r.local && w.includes(me) ? (w.length > 1 ? 'You share the win' : 'You win!') : `${both(w.map((i) => who[i]))} ${w.length > 1 ? 'share the win' : 'wins'}`;
     small = eng.res.why;
+  } else if (own) {
+    [big, small] = own;
+    if (me < 0) small = small ? `${small}. You’re watching` : 'You’re watching';
   } else if (s.game === 'sea' && eng.g.phase === 'place' && me >= 0) {
     const sec = secret.get();
     big = sec && sec.ready ? `Waiting for ${who[1 - me]}’s fleet` : 'Place your fleet';

@@ -211,3 +211,26 @@ test('live relays carry an encrypted game', { skip: !process.env.LIVE && 'set LI
   assert.deepEqual(b.t.eng.res.winners, [0]);
   a2.net.close(); b.net.close();
 });
+
+test('two people answering at once: every phone notices which answer counted', () => {
+  const bus = relay();
+  const a = bus.phone('A', 'Ann', lobby('words', 'A'));
+  a.t.share();
+  for (const id of ['B', 'C', 'D', 'E', 'F']) { bus.phone(id, id); bus.flush(); bus.phones[bus.phones.length - 1].t.join(); bus.flush(); }
+  a.t.begin();
+  bus.settle();
+  const at = (seat) => bus.phones.find((p) => p.t.seat === seat);
+  const { k } = a.t.eng.g;
+  assert.ok(at(k).t.move({ w: 'zebrafish', c: 2 }));
+  bus.flush();
+  const [x, y] = [at(k + 2), at(k + 4)];
+  const mine = a.t.eng.g.key.map((v, i) => (v === k ? i : -1)).filter((i) => i >= 0);
+  // Both tap before either has heard from the other.
+  assert.ok(x.t.move({ g: mine[0] }) && y.t.move({ g: mine[1] }));
+  const seen = [x.t.ver, y.t.ver];
+  assert.equal(x.t.eng.count, y.t.eng.count);
+  bus.settle();
+  same(bus);
+  bus.phones.forEach((p) => assert.deepEqual(p.t.eng.g.open, a.t.eng.g.open));
+  assert.equal([x, y].filter((p, i) => p.t.ver > seen[i]).length, 1, 'the phone whose answer lost must redraw');
+});

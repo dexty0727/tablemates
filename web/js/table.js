@@ -1,4 +1,4 @@
-import { byId, play, start, turnOf } from './rules/index.js';
+import { byId, canAct, play, start, turnOf } from './rules/index.js';
 
 // One table: who is sitting at it and every move played. There is no server and no host.
 // Each phone keeps the full move list, replays it through the rules, and always adopts the
@@ -61,6 +61,7 @@ export class Table {
     this.seen = {};
     this.wantQuit = -1; // the round this phone asked to leave
     this.sent = 0;
+    this.ver = 0;
     const s = snap && clean(snap);
     if (s) this.adopt(s, false);
   }
@@ -76,7 +77,7 @@ export class Table {
   }
 
   get myTurn() {
-    return !!this.eng && !this.eng.res && this.seat >= 0 && turnOf(this.eng) === this.seat;
+    return !!this.eng && canAct(this.eng, this.seat);
   }
 
   get full() {
@@ -109,6 +110,7 @@ export class Table {
     }
     this.snap = s;
     this.eng = eng;
+    this.ver += 1; // two answers at once can swap a move without changing how many there are
     this.onSave(s);
     if (notify) this.onChange();
   }
@@ -139,7 +141,15 @@ export class Table {
       }
       this.onChange();
     }
-    if (m.k === 'state') this.consider(clean(m.s));
+    if (m.k === 'state') {
+      // A friend with a newer app may be playing a game this one has never heard of.
+      if (m.s && typeof m.s === 'object' && m.s.v === 1 && typeof m.s.game === 'string' && !byId(m.s.game)) {
+        this.newer = true;
+        this.onChange();
+        return;
+      }
+      this.consider(clean(m.s));
+    }
   }
 
   consider(s) {

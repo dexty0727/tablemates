@@ -59,3 +59,37 @@ export function sha256(text) {
   }
   return h.map((v) => (v >>> 0).toString(16).padStart(8, '0')).join('');
 }
+
+// Same shuffle on every phone: the order depends only on the seed.
+export function shuffle(list, seed) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = hash32(`${seed}/shuffle/${i}`) % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export const sum = (a) => a.reduce((x, y) => x + y, 0);
+export const range = (n) => Array.from({ length: n }, (_, i) => i);
+// Is v a list of n whole numbers from 0 up?
+export const counts = (v, n) => Array.isArray(v) && v.length === n && v.every((x) => Number.isInteger(x) && x >= 0 && x < 1000);
+
+// Next seat still in the game. Returns true when play passed the last seat, ending a round.
+export function pass(s) {
+  let wrapped = false;
+  do {
+    s.t++;
+    if (s.t >= s.n) { s.t = 0; wrapped = true; }
+  } while (s.out[s.t]);
+  return wrapped;
+}
+
+// Highest total wins; ties go to the higher second number, then are shared.
+export function best(s, scores, ties = scores.map(() => 0)) {
+  const live = range(s.n).filter((p) => !s.out[p]);
+  const top = Math.max(...live.map((p) => scores[p]));
+  const even = live.filter((p) => scores[p] === top);
+  const tie = Math.max(...even.map((p) => ties[p]));
+  return even.filter((p) => ties[p] === tie);
+}
