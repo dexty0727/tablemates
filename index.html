@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Board games to play with friends. Send a link and start.">
+<meta property="og:title" content="Tablemates">
+<meta property="og:description" content="You've been invited to a board game. Tap to take your seat.">
+<meta name="theme-color" content="#d5e4f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1a30" media="(prefers-color-scheme: dark)">
+<title>Tablemates</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="app"></main>
+<div id="live" class="hush" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
