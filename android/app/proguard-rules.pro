@@ -1,0 +1,1 @@
+-keepclassmembers class com.tablemates.app.** { @android.webkit.JavascriptInterface <methods>; }

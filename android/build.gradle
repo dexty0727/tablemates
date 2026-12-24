@@ -1,0 +1,5 @@
+plugins { id 'com.android.application' version '8.7.3' apply false }
+
+// Windows limits path lengths, so a build can be sent to a short folder: -PbuildRoot=C:/tb
+def buildRoot = providers.gradleProperty('buildRoot').getOrNull()
+if (buildRoot) allprojects { layout.buildDirectory.set(new File(buildRoot, project.name)) }
