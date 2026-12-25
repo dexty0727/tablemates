@@ -93,3 +93,12 @@ export function best(s, scores, ties = scores.map(() => 0)) {
   const tie = Math.max(...even.map((p) => ties[p]));
   return even.filter((p) => ties[p] === tie);
 }
+
+// Games where everyone acts at once: each move carries its player p and that player's running
+// number i, so a move lost to a race can be told apart from one that already counted.
+export function stamp(s, m) {
+  if (!m || typeof m !== 'object' || !Number.isInteger(m.p) || m.p < 0 || m.p >= s.n || s.out[m.p]) fail('who is this');
+  if (m.i !== s.seq[m.p]) fail('already counted');
+  s.seq[m.p]++;
+}
+export const pickOne = (list, seed) => list[hash32(seed) % list.length];

@@ -146,7 +146,7 @@ export class Die {
 
 // ---------- Helpers for the café games ----------
 export const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-export const told = (text, names) => text.replace(/\{(\d)\}/g, (_, i) => names[i]);
+export const told = (text, names) => text.replace(/\{(\d+)\}/g, (_, i) => names[i]);
 export function add(parent, tag, cls, text) {
   const e = el(tag, cls);
   if (text !== undefined) e.textContent = text;

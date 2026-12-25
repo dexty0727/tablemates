@@ -1,6 +1,6 @@
 import { INVITE_BASE } from './config.js';
 import { cleanCode, Net, newCode, showCode } from './net.js';
-import { byId, GAMES, turnOf } from './rules/index.js';
+import { byId, canAct, GAMES, turnOf, waitsFor } from './rules/index.js';
 import { Table } from './table.js';
 import { demo, VIEWS } from './views/index.js';
 import { el } from './views/kit.js';
@@ -20,6 +20,7 @@ const SEATS = {
   mosaic: () => ['Red', 'Blue', 'Yellow', 'Green'],
   towns: () => ['Red', 'Blue', 'Yellow', 'Black', 'Purple'],
   blocks: () => ['Red', 'Blue', 'Yellow', 'Green'],
+  tycoon: () => ['Red', 'Blue', 'Yellow', 'Green', 'Purple', 'Black'],
 };
 
 const store = {
@@ -101,6 +102,20 @@ async function invite(code, game) {
   try { await navigator.clipboard.writeText(url); return 'Link copied'; } catch (e) { return url; }
 }
 
+// ---------- Host voice ----------
+// The Android web view has no speech of its own, so the app offers it.
+function speak(text) {
+  if (text && !store.get('voice', false)) return;
+  if (native && native.speak) { native.speak(text); return; }
+  if (!window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  if (!text) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.92;
+  u.pitch = 0.7;
+  speechSynthesis.speak(u);
+}
+
 // ---------- Home ----------
 function home() {
   document.title = 'Tablemates';
@@ -157,7 +172,7 @@ function home() {
     app.append(box);
   }
 
-  [['Board game café', GAMES.filter((g) => g.cafe)], ['Classics', GAMES.filter((g) => !g.cafe)]].forEach(([title, games]) => {
+  [['Advanced', GAMES.filter((g) => g.adv)], ['Board game café', GAMES.filter((g) => g.cafe && !g.adv)], ['Classics', GAMES.filter((g) => !g.cafe)]].forEach(([title, games]) => {
     const part = el('section', 'part');
     const shelf = el('div', 'shelf');
     games.forEach((g) => {
@@ -365,7 +380,8 @@ function drawLobby(r, g) {
   status(r);
   const colors = g.colors({ n: g.max, q: g.id === 'ludo' ? (s.players.length <= 2 ? [0, 2, 1, 3] : [0, 1, 2, 3]) : [] });
   r.people.textContent = '';
-  for (let i = 0; i < g.max; i++) {
+  const rows = g.max > 6 ? Math.min(g.max, Math.max(g.min, s.players.length + 1)) : g.max;
+  for (let i = 0; i < rows; i++) {
     const p = s.players[i];
     const li = h('li', p ? '' : 'empty');
     const dot = el('i');
@@ -403,27 +419,33 @@ function drawGame(r, g) {
   const colors = g.colors(eng.g);
   const turn = turnOf(eng);
   const me = t.seat;
-  if (r.chat) r.chat.style.display = me >= 0 ? '' : 'none';
+  if (r.chat) r.chat.style.display = me >= 0 && !g.seatless ? '' : 'none';
 
   // Seats
-  r.seats.className = `seats${s.players.length > 2 ? ' many' : ''}`;
+  r.seats.className = `seats${s.players.length > 2 ? ' many' : ''}${s.players.length > 4 ? ' crowd' : ''}`;
   r.seats.textContent = '';
   const pts = g.score ? g.score(eng.g) : [];
   s.players.forEach((p, i) => {
-    const c = h('div', `seat${i === turn ? ' turn' : ''}${eng.out[i] ? ' out' : ''}`);
+    const up = !eng.res && waitsFor(eng, i);
+    const here = t.online(p.id);
+    // Games that draw their own people only need this row for someone who is holding things up.
+    if (g.seatless && (here || !up)) return;
+    const gone = g.gone ? g.gone(eng.g, i) : '';
+    const tag = gone || (g.tag ? g.tag(eng.g, i) : '');
+    const c = h('div', `seat${up ? ' turn' : ''}${eng.out[i] || gone ? ' out' : ''}`);
     const dot = el('i');
     dot.style.background = colors[i];
     const tx = el('div');
     tx.append(h('b', '', !r.local && p.id === myId ? 'You' : who[i]));
-    const here = t.online(p.id);
     if (eng.out[i]) tx.append(h('small', '', 'Left the game'));
     else if (!here) tx.append(h('small', '', 'Away'));
+    else if (tag) tx.append(h('small', '', tag));
     c.append(dot, tx);
     if (g.score) c.append(h('span', 'pts', String(pts[i])));
-    if (!here && i === turn && me >= 0 && s.players.length > 2) {
+    if (!here && up && me >= 0 && !eng.out[me] && s.players.length > 2) {
       const b = h('button', 'rm', 'Remove');
       b.setAttribute('aria-label', `Take ${who[i]} out of the game`);
-      b.onclick = () => ask(`Play on without ${who[i]}?`, 'They are away and it is their turn. They can’t rejoin this round.', 'Play on', () => t.remove(i));
+      b.onclick = () => ask(`Play on without ${who[i]}?`, 'They are away and the game is waiting for them. They can’t rejoin this round.', 'Play on', () => t.remove(i));
       c.append(b);
     }
     if (r.says[p.id]) c.append(h('span', 'bubble', SAYS[r.says[p.id].i]));
@@ -442,8 +464,10 @@ function drawGame(r, g) {
     r.drawn = -1;
     r.view = VIEWS[s.game].create(r.felt, {
       send: (mv) => { if (t.move(mv) && navigator.vibrate) navigator.vibrate(12); },
-      poke: () => { autoplay(r); draw(); },
+      poke: () => { autoplay(r, true); draw(); },
       sheet,
+      speak,
+      voice: (on) => { if (on !== undefined) { store.set('voice', on); if (!on) speak(''); } return store.get('voice', false); },
       pick: (title, opts, fn) => sheet((b, close) => {
         const row = el('div', 'picks');
         opts.forEach((o) => { const x = el('button', '', o.html); x.setAttribute('aria-label', o.label); x.onclick = () => { close(); fn(o.value); }; row.append(x); });
@@ -459,7 +483,7 @@ function drawGame(r, g) {
     const mineNow = t.myTurn && r.drawn !== -1 && !r.local && !r.wasMine;
     r.drawn = mark;
     r.wasMine = t.myTurn;
-    r.view.update({ g: eng.g, seat: me, local: r.local, myTurn: t.myTurn, over: !!eng.res, colors, names: who, secret });
+    r.view.update({ g: eng.g, seat: me, local: r.local, myTurn: t.myTurn, over: !!eng.res, colors, names: who, secret, rules: g });
     if (mineNow && navigator.vibrate) navigator.vibrate(30);
   }
 
@@ -469,8 +493,8 @@ function drawGame(r, g) {
   let small = '';
   if (eng.res) {
     const w = eng.res.winners;
-    big = !w.length ? 'It’s a draw' : eng.res.team ? (w.includes(me) ? 'Your team wins!' : `${eng.res.team} wins`) : !r.local && w.includes(me) ? (w.length > 1 ? 'You share the win' : 'You win!') : `${both(w.map((i) => who[i]))} ${w.length > 1 ? 'share the win' : 'wins'}`;
-    small = eng.res.why;
+    big = eng.res.title ? eng.res.title : !w.length ? 'It’s a draw' : eng.res.team ? (w.includes(me) ? 'Your team wins!' : `${eng.res.team} wins`) : !r.local && w.includes(me) ? (w.length > 1 ? 'You share the win' : 'You win!') : `${both(w.map((i) => who[i]))} ${w.length > 1 ? 'share the win' : 'wins'}`;
+    small = eng.res.title && me >= 0 ? `${w.includes(me) ? 'You won' : 'You lost'}. ${eng.res.why}` : eng.res.why;
   } else if (own) {
     [big, small] = own;
     if (me < 0) small = small ? `${small}. You’re watching` : 'You’re watching';
@@ -523,14 +547,17 @@ function drawGame(r, g) {
 }
 
 // Moves the app makes for you: a forced Ludo token, or answering a shot at your own fleet.
-function autoplay(r) {
+function autoplay(r, force) {
   const t = r.table;
+  // Redraws happen all the time; only a new move starts the clock again.
+  if (!force && r.autoAt === t.ver) return;
+  r.autoAt = t.ver;
   clearTimeout(r.auto);
-  if (!t.eng || !t.myTurn || !t.eng.game.auto) return;
+  if (!t.eng || !t.eng.game.auto || !canAct(t.eng, t.seat)) return;
   const mv = () => t.eng.game.auto(t.eng.g, t.seat, store.get(`s:${r.code}:${t.snap.round}`));
   if (mv() === null) return;
   r.auto = setTimeout(() => {
-    if (room !== r || !t.myTurn) return;
+    if (room !== r || !canAct(t.eng, t.seat)) return;
     const m = mv();
     if (m !== null) t.move(m);
   }, t.eng.game.autoDelay);
@@ -539,7 +566,7 @@ function autoplay(r) {
 // ---------- Routing and app lifecycle ----------
 function route() {
   document.querySelectorAll('dialog').forEach((d) => d.close());
-  if (room) { room.close(); room = null; }
+  if (room) { room.close(); room = null; speak(''); }
   app.textContent = '';
   window.scrollTo(0, 0);
   const m = location.hash.match(/^#\/([rl])\/([^/?&]+)/);

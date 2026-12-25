@@ -1,4 +1,4 @@
-import { byId, canAct, play, start, turnOf } from './rules/index.js';
+import { byId, canAct, play, start, turnOf, waitsFor } from './rules/index.js';
 
 // One table: who is sitting at it and every move played. There is no server and no host.
 // Each phone keeps the full move list, replays it through the rules, and always adopts the
@@ -62,8 +62,10 @@ export class Table {
     this.wantQuit = -1; // the round this phone asked to leave
     this.sent = 0;
     this.ver = 0;
+    this.mine = []; // this phone's own moves, for games where everyone acts at once
     const s = snap && clean(snap);
     if (s) this.adopt(s, false);
+    this.recall();
   }
 
   static fresh({ game, players, seed, on }) {
@@ -77,7 +79,7 @@ export class Table {
   }
 
   get myTurn() {
-    return !!this.eng && canAct(this.eng, this.seat);
+    return !!this.eng && waitsFor(this.eng, this.seat);
   }
 
   get full() {
@@ -165,7 +167,12 @@ export class Table {
         if (tell) this.share();
       } else {
         const r = rank(s, mine);
-        if (r > 0) this.adopt(s);
+        if (r > 0) {
+          const fresh = !mine.on || mine.round !== s.round || mine.game !== s.game;
+          this.adopt(s);
+          if (fresh) this.recall();
+          else this.resend();
+        }
         else if (r < 0 && this.now() - this.sent > 1500) this.share();
       }
     } catch (e) {
@@ -190,12 +197,43 @@ export class Table {
     const s = this.snap;
     if (!s || s.on || this.seat !== 0 || s.players.length < byId(s.game).min) return;
     this.adopt({ ...s, on: true });
+    this.recall();
     this.share();
   }
 
   move(mv) {
-    if (!this.myTurn) return false;
-    return this.append(mv);
+    if (!this.eng || !canAct(this.eng, this.seat)) return false;
+    if (!this.eng.game.simul) return this.append(mv);
+    const m = { ...mv, p: this.seat, i: this.eng.g.seq[this.seat] };
+    this.mine[m.i] = m;
+    if (this.append(m)) return true;
+    this.mine.length = m.i;
+    return false;
+  }
+
+  // When several people act at the same instant only one copy wins, so the others put their moves
+  // back on top. Each player's moves are numbered, which is how a phone knows one went missing.
+  resend() {
+    const seat = this.seat;
+    if (!this.eng || !this.eng.game.simul || seat < 0) return;
+    let any = false;
+    while (!this.eng.res && this.eng.g.seq[seat] < this.mine.length) {
+      const i = this.eng.g.seq[seat];
+      const m = { ...this.mine[i], i };
+      try {
+        this.adopt({ ...this.snap, moves: [...this.snap.moves, m] });
+        this.mine[i] = m;
+        any = true;
+      } catch (e) {
+        this.mine.splice(i, 1); // too late: that moment has passed
+      }
+    }
+    if (any) this.share();
+  }
+
+  recall() {
+    const seat = this.seat;
+    this.mine = this.eng && this.eng.game.simul && seat >= 0 ? this.snap.moves.filter((m) => m && m.p === seat && !isQuit(m)) : [];
   }
 
   append(mv) {
@@ -236,6 +274,7 @@ export class Table {
     const g = byId(game);
     if (!this.eng || !this.eng.res || this.seat < 0 && !this.local || s.players.length < g.min || s.players.length > g.max) return;
     this.adopt({ ...s, game, round: s.round + 1, players: [...s.players.slice(1), s.players[0]], moves: [] });
+    this.recall();
     this.share();
   }
 

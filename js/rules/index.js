@@ -1,3 +1,10 @@
+import mafia from './mafia.js';
+import poker from './poker.js';
+import rummy from './rummy.js';
+import tycoon from './tycoon.js';
+import lastcard from './lastcard.js';
+import sushi from './sushi.js';
+import heroes from './heroes.js';
 import chess from './chess.js';
 import checkers from './checkers.js';
 import four from './four.js';
@@ -15,7 +22,7 @@ import towns from './towns.js';
 import blocks from './blocks.js';
 import letters from './letters.js';
 
-export const GAMES = [harbour, rail, words, gems, mosaic, towns, blocks, letters, chess, ludo, four, checkers, sea, snakes, reversi, dots];
+export const GAMES = [mafia, poker, rummy, tycoon, lastcard, sushi, heroes, harbour, rail, words, gems, mosaic, towns, blocks, letters, chess, ludo, four, checkers, sea, snakes, reversi, dots];
 export const byId = (id) => GAMES.find((g) => g.id === id);
 
 // A running game: the rules module, its state, and who has resigned.
@@ -29,6 +36,9 @@ export const turnOf = (e) => (e.res ? -1 : e.game.turn(e.g));
 
 // Usually only the player on turn may act, but a trade offer or a team guess is open to several.
 export const canAct = (e, seat) => !e.res && seat >= 0 && !e.out[seat] && (e.game.can ? e.game.can(e.g, seat) : e.game.turn(e.g) === seat);
+
+// Who the table is waiting for. Differs from canAct when people may chat or change their mind.
+export const waitsFor = (e, seat) => canAct(e, seat) && (!e.game.wait || e.game.wait(e.g, seat));
 
 // A move is either the game's own value or { r: seat }, which is that seat leaving the game.
 export function play(e, mv) {
