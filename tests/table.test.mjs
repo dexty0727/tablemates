@@ -234,3 +234,44 @@ test('two people answering at once: every phone notices which answer counted', (
   bus.phones.forEach((p) => assert.deepEqual(p.t.eng.g.open, a.t.eng.g.open));
   assert.equal([x, y].filter((p, i) => p.t.ver > seen[i]).length, 1, 'the phone whose answer lost must redraw');
 });
+
+test('ten people tapping at the same instant: nobody’s tap is lost', () => {
+  const bus = relay();
+  const a = bus.phone('A', 'Ann', lobby('mafia', 'A'));
+  a.t.share();
+  for (const id of 'BCDEFGHIJ') { bus.phone(id, id); bus.flush(); bus.phones[bus.phones.length - 1].t.join(); bus.flush(); }
+  a.t.begin();
+  bus.settle();
+  assert.equal(a.t.snap.players.length, 10);
+  // Everyone writes and then taps ready before hearing from anyone else.
+  bus.phones.forEach((p) => { assert.ok(p.t.move({ k: 'say', c: 0, t: `hi from ${p.t.name}` })); assert.ok(p.t.move({ k: 'ready', n: p.t.eng.g.ph })); });
+  bus.settle();
+  same(bus);
+  const { g } = a.t.eng;
+  assert.equal(g.phase, 'night');
+  assert.equal(new Set(g.chat.map((c) => c.t)).size, 10);
+  assert.equal(g.chat.length, 10, 'and none counted twice');
+});
+
+test('a tap made just before losing the network comes back later', () => {
+  const bus = relay();
+  const a = bus.phone('A', 'Ann', lobby('sushi', 'A'));
+  a.t.share();
+  for (const id of 'BC') { bus.phone(id, id); bus.flush(); bus.phones[bus.phones.length - 1].t.join(); bus.flush(); }
+  a.t.begin();
+  bus.settle();
+  const [, b, c] = bus.phones;
+  b.on = false;
+  b.t.move({ k: 'pick', n: 0, c: [2] });
+  a.t.move({ k: 'pick', n: 0, c: [0] });
+  c.t.move({ k: 'pick', n: 0, c: [1] });
+  bus.flush();
+  assert.equal(a.t.eng.g.turn, 0);
+  // The phone restarts from what it saved, then reconnects.
+  const again = bus.phone('B', 'B', JSON.parse(JSON.stringify(b.t.snap)));
+  bus.phones.splice(bus.phones.indexOf(b), 1);
+  bus.settle();
+  same(bus);
+  assert.equal(a.t.eng.g.turn, 1);
+  assert.equal(again.t.eng.g.turn, 1);
+});

@@ -1,6 +1,18 @@
 # Tablemates
 
-Sixteen board games to play with friends through a link.
+Twenty-three games to play with friends through a link.
+
+Advanced, with the app as host, dealer and banker:
+
+| Game | Players | What you do |
+| --- | --- | --- |
+| Midnight Mafia | 4 to 12 | Secret roles, traitors, clues and votes, told by the app. Best with 6 or more |
+| Poker Night | 2 to 8 | Texas hold'em with play chips, never real money |
+| Rummy | 2 to 6 | 13-card Indian rummy to 101 points |
+| World Tycoon | 2 to 6 | Buy cities, collect rent, build and trade |
+| Last Card | 2 to 8 | Match colour or number and empty your hand first |
+| Sushi Parade | 2 to 5 | Pick a dish, pass the hand, collect sets |
+| Hero Clash | 2 to 6 | Trump cards with 36 original superheroes |
 
 Board game café, original versions with their own names, art, maps and word lists:
 
@@ -18,8 +30,8 @@ Board game café, original versions with their own names, art, maps and word lis
 Classics: Chess, Checkers, Ludo, Snakes and Ladders, Four in a Row, Reversi, Dots and Boxes, and Sea
 Battle.
 
-Games with secret hands (Hex Harbour, Rail Lines, Word Spies, Palace Letters and Sea Battle) need a
-phone each. The rest can also be played by passing one phone around.
+Games with secret hands (all the Advanced games except World Tycoon, and Hex Harbour, Rail Lines, Word
+Spies, Palace Letters and Sea Battle) need a phone each. The rest can also be played by passing one phone around.
 
 ## Install
 
@@ -43,8 +55,10 @@ Limits worth knowing:
   `connect-src` line in `web/index.html`.
 - Anyone holding the link can join or watch, so treat it like an invitation.
 - Dice and shuffles come from a seed all phones share. The screen hides other players' cards, but a
-  technical friend could work out hands and future rolls.
+  technical friend could work out hands, secret roles and future rolls.
 - Everyone at a table needs a version that has the game. The web version is always the newest.
+- The host's voice in Midnight Mafia uses the phone's own text-to-speech, and is off until someone
+  turns it on.
 - No notifications while the app is closed.
 
 ## Web links

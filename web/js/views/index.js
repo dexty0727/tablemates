@@ -14,9 +14,16 @@ import * as mosaic from './mosaic.js';
 import * as towns from './towns.js';
 import * as blocks from './blocks.js';
 import * as letters from './letters.js';
+import * as mafia from './mafia.js';
+import * as poker from './poker.js';
+import * as rummy from './rummy.js';
+import * as tycoon from './tycoon.js';
+import * as lastcard from './lastcard.js';
+import * as sushi from './sushi.js';
+import * as heroes from './heroes.js';
 import { play, start } from '../rules/index.js';
 
-export const VIEWS = { chess, checkers, four, reversi, dots, ludo, snakes, sea, harbour, rail, words, gems, mosaic, towns, blocks, letters };
+export const VIEWS = { chess, checkers, four, reversi, dots, ludo, snakes, sea, harbour, rail, words, gems, mosaic, towns, blocks, letters, mafia, poker, rummy, tycoon, lastcard, sushi, heroes };
 
 // The home screen shows real boards part-way through a game rather than icons.
 const DEMO = {

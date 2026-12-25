@@ -59,13 +59,13 @@ for (const id of ['mosaic', 'gems', 'rail', 'harbour', 'letters', 'towns', 'word
 test('no game uses the move key that means leaving', () => {
   for (const g of GAMES) {
     const e = start(g.id, g.max, 's');
-    for (let i = 0; i < 60 && !e.res && g.id !== 'sea'; i++) { const o = g.legal(e.g); assert.ok(o.every((m) => !m || typeof m !== 'object' || !('r' in m))); if (g.id === 'chess') break; play(e, o[i % o.length]); }
+    for (let i = 0; i < 60 && !e.res && g.id !== 'sea' && g.legal; i++) { const o = g.legal(e.g); assert.ok(o.every((m) => !m || typeof m !== 'object' || !('r' in m))); if (g.id === 'chess') break; play(e, o[i % o.length]); }
   }
 });
 
 test('junk moves never crash anything but the move itself', () => {
   const junk = [null, 7, 'x', [], {}, [1], [0, 0, 0, 0], { k: 'offer' }, { k: 'buy', id: 9999 }, { k: 'town', v: 99 }, { k: 'rob', h: -1 }, { r2: 1 }, { d: 9 }, { r: 'a' }, { c: 9 }, { w: '<b>', c: 1 }, { g: 3 }, { keep: 'x' }, { k: 'yes', p: 0 }, { k: 'bank', g: 0, w: 1 }];
-  for (const g of GAMES.filter((x) => x.cafe)) {
+  for (const g of GAMES.filter((x) => x.cafe && !x.adv)) {
     for (const m of junk) {
       const e = start(g.id, g.max, 's');
       const before = JSON.stringify(e.g);

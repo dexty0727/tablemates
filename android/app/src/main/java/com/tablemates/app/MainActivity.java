@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -30,6 +31,9 @@ public class MainActivity extends Activity {
     private static final Pattern CODE = Pattern.compile("[A-Za-z0-9]{10}");
 
     private WebView web;
+    private TextToSpeech voice;
+    private boolean voiceReady;
+    private String waiting = "";
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -130,7 +134,32 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();
+        if (voice != null) {
+            voice.shutdown();
+            voice = null;
+        }
         super.onDestroy();
+    }
+
+    private void say(String text) {
+        if (text.isEmpty()) {
+            waiting = "";
+            if (voice != null) voice.stop();
+            return;
+        }
+        if (voice == null) {
+            waiting = text;
+            voice = new TextToSpeech(this, status -> runOnUiThread(() -> {
+                voiceReady = status == TextToSpeech.SUCCESS && voice != null;
+                if (!voiceReady) return;
+                voice.setPitch(0.75f);
+                voice.setSpeechRate(0.92f);
+                if (!waiting.isEmpty()) say(waiting);
+            }));
+            return;
+        }
+        waiting = text;
+        if (voiceReady) voice.speak(text, TextToSpeech.QUEUE_FLUSH, null, "host");
     }
 
     private class Bridge {
@@ -138,6 +167,12 @@ public class MainActivity extends Activity {
         public void share(String text) {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
             runOnUiThread(() -> startActivity(Intent.createChooser(send, getString(R.string.invite))));
+        }
+
+        /** Reads the host's lines aloud. Empty text stops the voice. */
+        @JavascriptInterface
+        public void speak(String text) {
+            runOnUiThread(() -> say(text == null ? "" : text));
         }
     }
 }
